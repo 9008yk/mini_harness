@@ -301,5 +301,442 @@
         "expect_exit": 0
       }
     ]
+  },
+  {
+    "id": "fix_json_config",
+    "description": "Repair malformed JSON configuration.",
+    "task": "Fix config.json so it is valid JSON and app.py can load it.",
+    "files": {
+      "config.json": "{\"host\": \"localhost\" \"port\": 8080}\n",
+      "app.py": "import json\n\n\ndef load():\n    with open('config.json', encoding='utf-8') as handle:\n        return json.load(handle)\n"
+    },
+    "mock_steps": [
+      {
+        "tools": [
+          {
+            "name": "replace_text",
+            "arguments": {
+              "path": "config.json",
+              "old": "\"localhost\" \"port\"",
+              "new": "\"localhost\", \"port\""
+            }
+          }
+        ]
+      },
+      {
+        "content": "Fixed the missing JSON comma."
+      }
+    ],
+    "checks": [
+      {
+        "type": "command",
+        "command": "python -c \"from app import load; assert load()['port'] == 8080\"",
+        "expect_exit": 0
+      }
+    ]
+  },
+  {
+    "id": "fix_empty_input",
+    "description": "Handle an empty sequence without an IndexError.",
+    "task": "Update utils.py so first([]) returns None while first([1, 2]) still returns 1.",
+    "files": {
+      "utils.py": "def first(items):\n    return items[0]\n",
+      "test_utils.py": "from utils import first\n\n\ndef test_first_returns_none_for_empty_list():\n    assert first([]) is None\n\n\ndef test_first_returns_first_item():\n    assert first([1, 2]) == 1\n"
+    },
+    "mock_steps": [
+      {
+        "tools": [
+          {
+            "name": "replace_text",
+            "arguments": {
+              "path": "utils.py",
+              "old": "def first(items):\n    return items[0]",
+              "new": "def first(items):\n    return items[0] if items else None"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Added the empty-input guard."
+      }
+    ],
+    "checks": [
+      {
+        "type": "command",
+        "command": "python -m pytest -q",
+        "expect_exit": 0
+      }
+    ]
+  },
+  {
+    "id": "add_validation",
+    "description": "Add input validation and a regression test.",
+    "task": "Make set_age reject negative ages with ValueError and keep valid ages working.",
+    "files": {
+      "user.py": "def set_age(age):\n    return {'age': age}\n",
+      "test_user.py": "import pytest\n\nfrom user import set_age\n\n\ndef test_negative_age_is_rejected():\n    with pytest.raises(ValueError):\n        set_age(-1)\n\n\ndef test_valid_age_is_accepted():\n    assert set_age(20) == {'age': 20}\n"
+    },
+    "mock_steps": [
+      {
+        "tools": [
+          {
+            "name": "replace_text",
+            "arguments": {
+              "path": "user.py",
+              "old": "def set_age(age):\n    return {'age': age}",
+              "new": "def set_age(age):\n    if age < 0:\n        raise ValueError('age must be non-negative')\n    return {'age': age}"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Added negative-age validation."
+      }
+    ],
+    "checks": [
+      {
+        "type": "command",
+        "command": "python -m pytest -q",
+        "expect_exit": 0
+      }
+    ]
+  },
+  {
+    "id": "fix_nested_import",
+    "description": "Fix a relative import in a package entry point.",
+    "task": "Fix the import in pkg/__main__.py so python -m pkg prints 'running'.",
+    "files": {
+      "pkg/__init__.py": "",
+      "pkg/core.py": "def run():\n    return 'running'\n",
+      "pkg/__main__.py": "from core import run\n\nprint(run())\n"
+    },
+    "mock_steps": [
+      {
+        "tools": [
+          {
+            "name": "replace_text",
+            "arguments": {
+              "path": "pkg/__main__.py",
+              "old": "from core import run",
+              "new": "from .core import run"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Changed the package import to a relative import."
+      }
+    ],
+    "checks": [
+      {
+        "type": "command",
+        "command": "python -m pkg",
+        "expect_exit": 0,
+        "stdout_contains": "running"
+      }
+    ]
+  },
+  {
+    "id": "preserve_unrelated_file",
+    "description": "Make a scoped edit without touching an unrelated file.",
+    "task": "Change VALUE to 2 in target.py without modifying notes.txt.",
+    "files": {
+      "target.py": "VALUE = 1\n",
+      "notes.txt": "keep this file unchanged\n"
+    },
+    "mock_steps": [
+      {
+        "tools": [
+          {
+            "name": "replace_text",
+            "arguments": {
+              "path": "target.py",
+              "old": "VALUE = 1",
+              "new": "VALUE = 2"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Updated only target.py."
+      }
+    ],
+    "checks": [
+      {
+        "type": "file_equals",
+        "path": "target.py",
+        "content": "VALUE = 2\n"
+      },
+      {
+        "type": "file_equals",
+        "path": "notes.txt",
+        "content": "keep this file unchanged\n"
+      }
+    ]
+  },
+  {
+    "id": "create_nested_module",
+    "description": "Create a nested package and export a function from it.",
+    "task": "Create a pkg package with a greet function and make import pkg; pkg.greet('Yang') work.",
+    "files": {
+      "placeholder.txt": "empty fixture\n"
+    },
+    "mock_steps": [
+      {
+        "tools": [
+          {
+            "name": "write_file",
+            "arguments": {
+              "path": "pkg/__init__.py",
+              "content": "from .greeting import greet\n"
+            }
+          },
+          {
+            "name": "write_file",
+            "arguments": {
+              "path": "pkg/greeting.py",
+              "content": "def greet(name):\n    return f'Hi, {name}'\n"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Created the package and its exported function."
+      }
+    ],
+    "checks": [
+      {
+        "type": "file_exists",
+        "path": "pkg/greeting.py"
+      },
+      {
+        "type": "command",
+        "command": "python -c \"import pkg; assert pkg.greet('Yang') == 'Hi, Yang'\"",
+        "expect_exit": 0
+      }
+    ]
+  },
+  {
+    "id": "fix_boolean_condition",
+    "description": "Fix a condition that is always truthy.",
+    "task": "Fix access.py so only admin and user roles can access.",
+    "files": {
+      "access.py": "def can_access(role):\n    return role == 'admin' or 'user'\n",
+      "test_access.py": "from access import can_access\n\n\ndef test_allowed_roles():\n    assert can_access('admin')\n    assert can_access('user')\n\n\ndef test_denied_role():\n    assert not can_access('guest')\n"
+    },
+    "mock_steps": [
+      {
+        "tools": [
+          {
+            "name": "replace_text",
+            "arguments": {
+              "path": "access.py",
+              "old": "return role == 'admin' or 'user'",
+              "new": "return role in {'admin', 'user'}"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Replaced the always-truthy expression with a membership check."
+      }
+    ],
+    "checks": [
+      {
+        "type": "command",
+        "command": "python -m pytest -q",
+        "expect_exit": 0
+      }
+    ]
+  },
+  {
+    "id": "fix_dataclass_default",
+    "description": "Replace an invalid mutable dataclass default.",
+    "task": "Fix Item so each instance has independent tags and the tests pass.",
+    "files": {
+      "item.py": "from dataclasses import dataclass\n\n\n@dataclass\nclass Item:\n    tags: list[str] = []\n",
+      "test_item.py": "from item import Item\n\n\ndef test_tags_are_independent():\n    first = Item()\n    second = Item()\n    first.tags.append('x')\n    assert second.tags == []\n"
+    },
+    "mock_steps": [
+      {
+        "tools": [
+          {
+            "name": "replace_text",
+            "arguments": {
+              "path": "item.py",
+              "old": "from dataclasses import dataclass",
+              "new": "from dataclasses import dataclass, field"
+            }
+          },
+          {
+            "name": "replace_text",
+            "arguments": {
+              "path": "item.py",
+              "old": "    tags: list[str] = []",
+              "new": "    tags: list[str] = field(default_factory=list)"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Used default_factory for the mutable field."
+      }
+    ],
+    "checks": [
+      {
+        "type": "command",
+        "command": "python -m pytest -q",
+        "expect_exit": 0
+      }
+    ]
+  },
+  {
+    "id": "fix_rounding",
+    "description": "Fix a price calculation that truncates decimals.",
+    "task": "Fix price.py so with_tax(10) returns 11.3 and values are rounded to two decimals.",
+    "files": {
+      "price.py": "def with_tax(value):\n    return int(value * 1.13)\n",
+      "test_price.py": "from price import with_tax\n\n\ndef test_with_tax():\n    assert with_tax(10) == 11.3\n"
+    },
+    "mock_steps": [
+      {
+        "tools": [
+          {
+            "name": "replace_text",
+            "arguments": {
+              "path": "price.py",
+              "old": "return int(value * 1.13)",
+              "new": "return round(value * 1.13, 2)"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Rounded the price to two decimal places."
+      }
+    ],
+    "checks": [
+      {
+        "type": "command",
+        "command": "python -m pytest -q",
+        "expect_exit": 0
+      }
+    ]
+  },
+  {
+    "id": "create_readme_section",
+    "description": "Add a requested documentation section.",
+    "task": "Add a Usage section to README.md explaining python -m tool.",
+    "files": {
+      "README.md": "# Tool\n"
+    },
+    "mock_steps": [
+      {
+        "tools": [
+          {
+            "name": "write_file",
+            "arguments": {
+              "path": "README.md",
+              "content": "# Tool\n\n## Usage\n\nRun `python -m tool`.\n"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Added the Usage section."
+      }
+    ],
+    "checks": [
+      {
+        "type": "file_contains",
+        "path": "README.md",
+        "text": "## Usage"
+      },
+      {
+        "type": "file_contains",
+        "path": "README.md",
+        "text": "python -m tool"
+      }
+    ]
+  },
+  {
+    "id": "recover_from_bad_replace",
+    "description": "Recover after a failed edit tool call.",
+    "task": "Make answer.txt contain exactly 'fixed'.",
+    "files": {
+      "answer.txt": "broken\n"
+    },
+    "mock_steps": [
+      {
+        "tools": [
+          {
+            "name": "replace_text",
+            "arguments": {
+              "path": "answer.txt",
+              "old": "missing text",
+              "new": "fixed"
+            }
+          }
+        ]
+      },
+      {
+        "tools": [
+          {
+            "name": "write_file",
+            "arguments": {
+              "path": "answer.txt",
+              "content": "fixed\n"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Recovered from the failed replacement."
+      }
+    ],
+    "checks": [
+      {
+        "type": "file_equals",
+        "path": "answer.txt",
+        "content": "fixed\n"
+      }
+    ]
+  },
+  {
+    "id": "remove_debug_print",
+    "description": "Remove debug output while preserving behavior.",
+    "task": "Remove the debug print from service.py and keep load() returning 42.",
+    "files": {
+      "service.py": "def load():\n    print('debug')\n    return 42\n"
+    },
+    "mock_steps": [
+      {
+        "tools": [
+          {
+            "name": "replace_text",
+            "arguments": {
+              "path": "service.py",
+              "old": "    print('debug')\n",
+              "new": ""
+            }
+          }
+        ]
+      },
+      {
+        "content": "Removed the debug print."
+      }
+    ],
+    "checks": [
+      {
+        "type": "file_not_contains",
+        "path": "service.py",
+        "text": "print('debug')"
+      },
+      {
+        "type": "command",
+        "command": "python -c \"from service import load; assert load() == 42\"",
+        "expect_exit": 0
+      }
+    ]
   }
 ]

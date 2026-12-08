@@ -1,6 +1,13 @@
 from pathlib import Path
 
-from evaluation.runner import EvalCase, ScriptedModel, run_cases
+from evaluation.runner import EvalCase, ScriptedModel, load_cases, run_cases
+
+
+def test_starter_suite_has_twenty_cases() -> None:
+    cases = load_cases(Path(__file__).parents[1] / "evaluation" / "cases.json")
+
+    assert len(cases) == 20
+    assert len({case.id for case in cases}) == 20
 
 
 def test_evaluation_case_passes_with_scripted_model(tmp_path: Path) -> None:

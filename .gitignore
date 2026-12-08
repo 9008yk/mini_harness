@@ -1,7 +1,9 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.pytest_tmp/
 .venv/
 .env
 .mini_harness/
 MOCK_OUTPUT.md
+evaluation/reports/

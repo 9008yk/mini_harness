@@ -76,3 +76,22 @@ CLI
 
 The model decides what to do. The harness owns execution, path boundaries,
 permissions, state, and tracing.
+
+## Evaluation
+
+Run the deterministic evaluation suite:
+
+```powershell
+python -m evaluation.runner --mock
+```
+
+The runner creates isolated temporary workspaces, executes each task, checks
+the resulting files and commands, and writes JSON and Markdown reports under
+`evaluation/reports/`.
+
+Run the same cases against a real OpenAI-compatible model:
+
+```powershell
+$env:OPENAI_API_KEY="your-key"
+python -m evaluation.runner
+```

@@ -5,7 +5,7 @@ This directory contains a small, deterministic evaluation harness.
 ## Run the offline evaluation
 
 ```powershell
-cd C:\Users\Yang\Documents\ChatGPT\agent-harness-study
+cd C:\Users\Yang\Desktop\mini-harness
 python -m evaluation.runner --mock
 ```
 
@@ -56,5 +56,5 @@ Supported checks:
 - `file_equals`
 - `command`
 
-The initial suite has eight cases. Extend it toward 20 cases with multi-file
-bugs, recovery scenarios, and realistic test failures.
+The initial suite has 20 cases covering multi-file bugs, recovery scenarios,
+validation, package imports, documentation, and realistic test failures.
